@@ -169,7 +169,9 @@ class TestCleanupScript:
         assert sorted(p.name for p in day.iterdir()) == ["keep.png"]
         assert (fresh / "c.jxl").exists()
 
-    def test_the_script_lists_every_frame_extension(self):
-        script = (PROJECT_ROOT / "scripts" / "cleanup_old_images.sh").read_text()
+    @pytest.mark.parametrize("name", ["cleanup_old_images.sh", "check_service.sh"])
+    def test_the_scripts_list_every_frame_extension(self, name):
+        """Shell cannot read the registry, so both scripts spell it out."""
+        script = (PROJECT_ROOT / "scripts" / name).read_text()
         for suffix in FRAME_SUFFIXES:
-            assert f'-name "*{suffix}"' in script, f"cleanup never deletes *{suffix} frames"
+            assert f'-name "*{suffix}"' in script, f"{name} never finds *{suffix} frames"

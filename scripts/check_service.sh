@@ -31,6 +31,11 @@ MAX_RESTART_ATTEMPTS=2
 STALL_THRESHOLD_SECONDS=600 # 10 minutes without a capture means stalled
 MIN_REBOOT_INTERVAL=21600   # 6h floor between watchdog reboots
 
+# Every extension raspilapse writes frames with (raspilapse/codecs: one per
+# format). One missing here makes a healthy camera look stalled, and this
+# script restarts it and then reboots the machine.
+FRAME_NAMES=( \( -name "*.jpg" -o -name "*.jxl" \) )
+
 log() { logger -t "$LOG_TAG" -- "$@"; echo "$*"; }
 
 # Read output.directory from the config rather than hardcoding a path that
@@ -48,7 +53,7 @@ except Exception:
     echo "${dir:-/var/www/html/images}"
 }
 
-# Age in seconds of the newest JPEG, or a large number if there are none.
+# Age in seconds of the newest frame, or a large number if there are none.
 last_capture_age() {
     local dir newest
     dir=$(image_dir)
@@ -59,7 +64,7 @@ last_capture_age() {
     # cap and therefore evicting the history you need when something does go
     # wrong. It also drops a full sort of ~20,000 paths, and awk truncating the
     # fraction means the caller no longer has to strip it.
-    newest=$(find "$dir" -name '*.jpg' -type f -printf '%T@\n' 2>/dev/null |
+    newest=$(find "$dir" "${FRAME_NAMES[@]}" -type f -printf '%T@\n' 2>/dev/null |
         awk 'BEGIN { m = 0 } $1 > m { m = $1 } END { if (m > 0) printf "%d\n", m }')
     if [ -n "$newest" ]; then
         echo $(( $(date +%s) - newest ))

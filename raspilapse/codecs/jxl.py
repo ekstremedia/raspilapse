@@ -12,6 +12,7 @@ class JxlCodec(FrameCodec):
 
     name = "jxl"
     pil_format = "JXL"
+    mime_type = "image/jxl"
     suffixes = (".jxl",)
     modes = ("RGB", "RGBA", "L", "LA")
     DEFAULTS = {

@@ -8,7 +8,7 @@ capture chose.
 
 To add a format: subclass FrameCodec in a module of its own, list it in
 CODECS, document its block in docs/CONFIG-REFERENCE.yml and add its
-extension to scripts/cleanup_old_images.sh.
+extension to scripts/cleanup_old_images.sh and scripts/check_service.sh.
 """
 
 import re
@@ -44,6 +44,7 @@ __all__ = [
     "codec_class",
     "for_path",
     "from_config",
+    "mime_type",
     "open_frame",
     "output_codec",
 ]
@@ -119,6 +120,12 @@ def for_path(path: Union[str, Path], section: Mapping, where: str = "output") ->
             f"'{suffix}' is not a supported image extension; supported: " f"{', '.join(_BY_SUFFIX)}"
         )
     return cls((section or {}).get(cls.name), f"{where}.{cls.name}")
+
+
+def mime_type(path: Union[str, Path]) -> str:
+    """The Content-Type to upload a file with, by its extension."""
+    cls = _BY_SUFFIX.get(Path(str(path)).suffix.lower())
+    return cls.mime_type if cls is not None else "application/octet-stream"
 
 
 def open_frame(path: Union[str, Path]):

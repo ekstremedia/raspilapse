@@ -17,7 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `raspilapse/codecs/`, one class each, so another one is a class and a
   config block. The overlay and every `dynamic_range` stage rewrite a frame
   in the format its extension names, and the video, keogram, status,
-  upload, retention and cleanup tools find frames of every format.
+  upload, retention, cleanup and watchdog tools find frames of every format.
+  A day that changed format still renders as one video.
 - `video.keogram.format` — the format keograms and slitscans are written in,
   tuned the same way; defaults to the previous fixed JPEG quality 95.
   `raspilapse.video.keogram` gains `--format`; `--quality` now overrides the

@@ -566,6 +566,30 @@ class TestUploadToServer:
         assert "Content-Type" not in kwargs["headers"]
         assert kwargs["headers"]["Authorization"].startswith("Bearer ")
 
+    @pytest.mark.parametrize(("suffix", "mime"), [(".jpg", "image/jpeg"), (".jxl", "image/jxl")])
+    def test_images_are_labelled_with_their_own_format(
+        self, upload_config, temp_video_file, tmp_path, suffix, mime
+    ):
+        """video.keogram.format: jxl must not upload JPEG XL bytes as image/jpeg."""
+        keogram, slitscan = tmp_path / f"keogram{suffix}", tmp_path / f"slitscan{suffix}"
+        keogram.write_bytes(b"k")
+        slitscan.write_bytes(b"s")
+        service = UploadService(upload_config)
+
+        with patch("raspilapse.storage.upload.MultipartEncoder", None):
+            with patch("raspilapse.storage.upload.requests.post") as mock_post:
+                mock_post.return_value = Mock(status_code=200, text="ok")
+                service.upload_to_server(
+                    video_path=Path(temp_video_file),
+                    keogram_path=keogram,
+                    slitscan_path=slitscan,
+                    date="2026-01-21",
+                )
+
+        files = mock_post.call_args.kwargs["files"]
+        assert files["keogram"][2] == mime
+        assert files["slitscan"][2] == mime
+
     def test_upload_with_toolbelt_sets_content_type(self, upload_config, temp_video_file):
         """With requests-toolbelt, the encoder's Content-Type must be passed through."""
         pytest.importorskip("requests_toolbelt")

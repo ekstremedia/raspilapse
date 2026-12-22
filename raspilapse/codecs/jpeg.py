@@ -10,6 +10,7 @@ class JpegCodec(FrameCodec):
 
     name = "jpeg"
     pil_format = "JPEG"
+    mime_type = "image/jpeg"
     suffixes = (".jpg", ".jpeg")
     modes = ("RGB", "L")
     DEFAULTS = {

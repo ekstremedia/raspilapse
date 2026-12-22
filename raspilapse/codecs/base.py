@@ -19,6 +19,7 @@ class FrameCodec:
 
     name: str = ""
     pil_format: str = ""
+    mime_type: str = ""
     suffixes: Tuple[str, ...] = ()
     # Pillow modes the format stores natively; anything else becomes RGB.
     modes: Tuple[str, ...] = ("RGB",)
