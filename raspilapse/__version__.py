@@ -1,6 +1,6 @@
 """Version information for Raspilapse."""
 
-__version__ = "1.8.0"
+__version__ = "2.0.0"
 __author__ = "Terje Nesthus"
 __email__ = "terje@ekstremedia.no"
 __license__ = "MIT"
@@ -8,6 +8,9 @@ __description__ = "Continuous adaptive timelapse capture for the Raspberry Pi ca
 __url__ = "https://github.com/ekstremedia/raspilapse"
 
 # Version history:
+# 2.0.0 - Selectable frame formats with JPEG XL, EXIF on every frame, fuller status.
+#         Breaking: output.quality is now output.jpeg.quality, and
+#         output.filename_pattern has no extension
 # 1.8.0 - White-balance feedback: opt-in closed loop that keeps daylight greys grey,
 #         steered by the lores stream's neutral pixels, clamped around the configured
 #         gains; night and aurora colour untouched

@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-22
+
+Frames can now be written as JPEG XL as well as JPEG. On a 12 MP camera a
+frame went from about 5.2 MB (JPEG, quality 95) to 2.9 MB (JPEG XL, quality
+90), and took about 13 seconds longer to save. JPEG stays the default. The
+new settings replace two old ones, so **check your config before you update:
+a camera that still has the old settings will not start.**
+
+### Upgrading from 1.x
+
+Look for the two old settings on each camera:
+
+```bash
+grep -nE '^\s*(quality|filename_pattern):' config/config.yml
+```
+
+If neither is under `output:`, there is nothing to change. Otherwise move
+`quality` into a `jpeg:` block and take the extension off the pattern:
+
+```yaml
+# before
+output:
+  filename_pattern: "{name}_%Y_%m_%d_%H_%M_%S.jpg"
+  quality: 75
+
+# after
+output:
+  filename_pattern: "{name}_%Y_%m_%d_%H_%M_%S"
+  jpeg:
+    quality: 75
+```
+
+Leave `filename_pattern` under `video:` as it is; it keeps its `.mp4`.
+
+Both formats have run on a Raspberry Pi with the overlay and `dynamic_range`
+off. With them on, the new encoding is covered by the test suite but has not
+run on a camera yet, so update one camera first and look at its frames.
+
 ### Added
 
 - `output.format` — frames are written as `jpeg` (default) or `jxl`
@@ -27,6 +65,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   exposure time, ISO — in every format and through the overlay and the
   `dynamic_range` stages. picamera2 used to write it into JPEGs only, and
   the overlay's re-encode dropped it.
+- `raspilapse-status` shows the dynamic-range method that is really running,
+  and the day white point: the configured anchor, the learned trim and their
+  product, with a warning when the trim sits at its limit.
 
 ### Changed
 
@@ -39,6 +80,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   encode through Pillow instead of OpenCV — same libjpeg, not byte-identical.
 - The metadata sidecar records `image_format` (the format and its tuning)
   in place of `quality`.
+
+### Fixed
+
+- White-balance feedback no longer turns sunny days green. Clear sky and
+  sky-lit water passed as grey and pulled the blue trim to its limit; the
+  loop now reads only the brightest quarter of the neutral pixels, which are
+  cloud and white walls.
+
+Frame formats and EXIF were contributed by Xitee1 in
+[#22](https://github.com/ekstremedia/raspilapse/pull/22).
 
 ## [1.8.0] - 2026-08-09
 
