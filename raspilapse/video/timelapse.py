@@ -13,11 +13,13 @@ import subprocess
 import sys
 import tempfile
 from datetime import datetime, timedelta
+from itertools import groupby
 from pathlib import Path
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 import yaml
 
+from raspilapse import codecs
 from raspilapse.config import load_config as _load_config
 from raspilapse.console import Colors, print_info, print_section, print_subsection
 from raspilapse.logging_setup import configure_logging, get_logger
@@ -98,12 +100,17 @@ def find_images_in_range(
             search_dir = base_path
 
         if search_dir.exists():
-            # Find all images for this date
-            pattern = f"{project_name}_{current_date.strftime('%Y_%m_%d')}_*.jpg"
-            for img_path in search_dir.glob(pattern):
+            # Find all images for this date, in every frame format
+            stem = f"{project_name}_{current_date.strftime('%Y_%m_%d')}_*"
+            candidates = [
+                img_path
+                for suffix in codecs.FRAME_SUFFIXES
+                for img_path in search_dir.glob(f"{stem}{suffix}")
+            ]
+            for img_path in candidates:
                 # Parse timestamp from filename
                 try:
-                    # Extract timestamp from filename: project_YYYY_MM_DD_HH_MM_SS.jpg
+                    # Extract timestamp from filename: project_YYYY_MM_DD_HH_MM_SS.<ext>
                     parts = img_path.stem.split("_")
                     if len(parts) >= 6:
                         img_datetime = datetime(
@@ -129,6 +136,33 @@ def find_images_in_range(
     # Sort by filename (which includes timestamp)
     images.sort()
     return images
+
+
+def _write_concat_list(image_list: List[Path]) -> str:
+    """Write an ffmpeg concat list naming the images; returns its path."""
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False) as f:
+        for img_path in image_list:
+            # ffmpeg concat demuxer format: file 'path'. A single quote inside
+            # a quoted path must be written '\'' or the list truncates there.
+            escaped = str(img_path.absolute()).replace("'", "'\\''")
+            f.write(f"file '{escaped}'\n")
+    return f.name
+
+
+def _join_inputs_graph(
+    count: int, pixel_format: str, resolution: Optional[Tuple[int, int]], filters: List[str]
+) -> str:
+    """A filter graph playing ``count`` inputs one after the other, as [out].
+
+    Each input is brought to the same range, matrix, pixel format and sample
+    aspect first: JPEG decodes to full-range YUV and JPEG XL to RGB, and
+    joined as they are the brightness would step where the format changed.
+    """
+    size = f"{resolution[0]}:{resolution[1]}:" if resolution else ""
+    same = f"scale={size}out_range=tv:out_color_matrix=bt601,format={pixel_format},setsar=1"
+    parts = [f"[{i}:v]{same}[v{i}]" for i in range(count)]
+    joined = "".join(f"[v{i}]" for i in range(count)) + f"concat=n={count}:v=1:a=0"
+    return ";".join([*parts, ",".join([joined, *filters]) + "[out]"])
 
 
 def create_video(
@@ -196,25 +230,27 @@ def create_video(
             logger.error(msg)
         return False
 
-    # Create temporary file with list of images
-    with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False) as f:
-        list_file = f.name
-        for img_path in image_list:
-            # ffmpeg concat demuxer format: file 'path'. A single quote inside
-            # a quoted path must be written '\'' or the list truncates there.
-            escaped = str(img_path.absolute()).replace("'", "'\\''")
-            f.write(f"file '{escaped}'\n")
-
-    if logger:
-        logger.info(f"Created image list file: {list_file}")
+    # One ffmpeg input per run of same-format frames -- normally one, for the
+    # whole day. A concat input opens a single decoder, for its first file: on
+    # a day that changed output.format, one list for everything lost every
+    # frame after the change, and ffmpeg still exited 0.
+    runs = [list(run) for _, run in groupby(image_list, key=lambda p: p.suffix.lower())]
+    list_files = []
 
     try:
+        for run in runs:
+            list_files.append(_write_concat_list(run))
+            if logger:
+                logger.info(f"Created image list file: {list_files[-1]}")
+
         # Build ffmpeg command
         cmd = [
             "ffmpeg",
             "-stats",  # Show encoding progress
             "-loglevel",
             "info",  # Show informational messages
+        ]
+        for list_file in list_files:
             # `-r` belongs *before* `-i`, where it sets the rate the input is
             # read at. After `-i` it is an output option, and against a concat
             # input that makes it a constant-rate conversion: the demuxer
@@ -226,19 +262,8 @@ def create_video(
             #
             # Not `-framerate`: the concat demuxer has no such option and
             # ffmpeg 5.1.9 exits with "Option framerate not found".
-            "-r",
-            str(fps),
-            "-f",
-            "concat",
-            "-safe",
-            "0",
-            "-i",
-            list_file,
-            "-vcodec",
-            codec,
-            "-pix_fmt",
-            pixel_format,
-        ]
+            cmd.extend(["-r", str(fps), "-f", "concat", "-safe", "0", "-i", list_file])
+        cmd.extend(["-vcodec", codec, "-pix_fmt", pixel_format])
 
         # Hardware encoders (h264_v4l2m2m, h264_omx) use bitrate, software (libx264) uses CRF
         if codec in HARDWARE_CODECS:
@@ -250,8 +275,9 @@ def create_video(
         # Build video filter chain
         filters = []
 
-        # Add resolution scaling if specified
-        if resolution:
+        # Add resolution scaling if specified (several inputs are scaled one by
+        # one instead, before they are joined)
+        if resolution and len(runs) == 1:
             width, height = resolution
             filters.append(f"scale={width}:{height}")
 
@@ -262,7 +288,10 @@ def create_video(
             filters.append(f"deflicker=mode=pm:size={deflicker_size}")
 
         # Apply filter chain if any filters exist
-        if filters:
+        if len(runs) > 1:
+            graph = _join_inputs_graph(len(runs), pixel_format, resolution, filters)
+            cmd.extend(["-filter_complex", graph, "-map", "[out]"])
+        elif filters:
             cmd.extend(["-vf", ",".join(filters)])
 
         # Add faststart flag for web streaming and better resilience
@@ -332,14 +361,15 @@ def create_video(
             return False
 
     finally:
-        # Clean up temporary file
-        try:
-            os.unlink(list_file)
-            if logger:
-                logger.debug(f"Cleaned up temporary file: {list_file}")
-        except Exception as e:
-            if logger:
-                logger.warning(f"Failed to clean up temp file {list_file}: {e}")
+        # Clean up temporary files
+        for list_file in list_files:
+            try:
+                os.unlink(list_file)
+                if logger:
+                    logger.debug(f"Cleaned up temporary file: {list_file}")
+            except Exception as e:
+                if logger:
+                    logger.warning(f"Failed to clean up temp file {list_file}: {e}")
 
 
 def main():
@@ -716,24 +746,33 @@ Examples:
     keogram_success = True
     slitscan_success = True
 
+    # Keogram and slitscan share one format, chosen by video.keogram.format.
+    slices_codec = None
+    if not args.no_keogram or args.slitscan:
+        try:
+            slices_codec = codecs.from_config(config["video"]["keogram"], "video.keogram")
+            slices_codec.require()
+        except (ValueError, RuntimeError) as e:
+            print(Colors.error(f"✗ {e}"))
+            logger.error(str(e))
+            return 1
+
     keogram_file = None
     if not args.no_keogram:
-        # Generate keogram filename (same as video but with keogram_ prefix and .jpg)
+        # Generate keogram filename (same as video but with keogram_ prefix)
         if args.keogram_only and args.output:
-            # Ensure .jpg extension for keogram
-            custom_output = Path(args.output)
-            if custom_output.suffix.lower() != ".jpg":
-                custom_output = custom_output.with_suffix(".jpg")
+            # The extension is the keogram format's, whatever --output says
+            custom_output = Path(args.output).with_suffix(slices_codec.suffix)
             keogram_file = video_path / custom_output.name
         else:
             # Always the keogram_ prefix: it is the shape daily.py's upload
             # globs and retention's patterns recognise. (An old _daily_ rename
             # branch produced names neither of them matched.)
-            keogram_file = video_path / f"keogram_{output_file.stem}.jpg"
+            keogram_file = video_path / f"keogram_{output_file.stem}{slices_codec.suffix}"
 
     slitscan_file = None
     if args.slitscan:
-        slitscan_file = video_path / f"slitscan_{output_file.stem}.jpg"
+        slitscan_file = video_path / f"slitscan_{output_file.stem}{slices_codec.suffix}"
 
     if keogram_file or slitscan_file:
         wanted = [
@@ -746,7 +785,7 @@ Examples:
             images,
             keogram_path=keogram_file,
             slitscan_path=slitscan_file,
-            quality=95,
+            codec=slices_codec,
             crop_top_percent=7.0,  # Crop overlay bar (2 lines + padding)
             logger=logger,
         )

@@ -12,6 +12,7 @@ Tests the timelapse video generation functionality including:
 
 import os
 import shutil
+import subprocess
 import tempfile
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -1294,6 +1295,96 @@ class TestDeflickerFilter:
         cmd_str = " ".join(cmd)
         # Should not contain deflicker filter
         assert "deflicker" not in cmd_str
+
+
+def _ffmpeg_reads_jxl():
+    """Whether this machine can render JPEG XL frames at all."""
+    if shutil.which("ffmpeg") is None:
+        return False
+    listed = subprocess.run(["ffmpeg", "-hide_banner", "-decoders"], capture_output=True, text=True)
+    return "jpegxl" in listed.stdout
+
+
+class TestMixedFormats:
+    """A day that changed output.format holds frames of two formats.
+
+    One concat input opens one decoder, for its first file. Given both formats
+    it dropped every frame after the change and still exited 0, so half a day
+    went missing from a video that reported success.
+    """
+
+    @patch("raspilapse.video.timelapse.subprocess.run")
+    def test_each_run_of_one_format_is_its_own_input(self, mock_run, tmp_path):
+        lists = []
+
+        def record(cmd, **kwargs):
+            for flag, value in zip(cmd, cmd[1:]):
+                if flag == "-i":
+                    lists.append(Path(value))
+            contents.extend(p.read_text() for p in lists)
+            return Mock(returncode=0)
+
+        contents = []
+        mock_run.side_effect = record
+        output = tmp_path / "out.mp4"
+        output.touch()
+        frames = [tmp_path / name for name in ("a.jpg", "b.jpg", "c.jxl", "d.jxl")]
+
+        assert create_video(frames, output, fps=30, deflicker=True, deflicker_size=7)
+
+        cmd = mock_run.call_args[0][0]
+        assert [c.count("file '") for c in contents] == [2, 2]
+        assert "a.jpg" in contents[0] and "d.jxl" in contents[1]
+        assert cmd.count("-r") == 2, "every input is read at the configured rate"
+        assert "-vf" not in cmd, "ffmpeg refuses -vf beside -filter_complex"
+        graph = cmd[cmd.index("-filter_complex") + 1]
+        assert "concat=n=2" in graph
+        assert graph.index("concat=n=2") < graph.index("deflicker=mode=pm:size=7")
+        assert not any(p.exists() for p in lists), "the list files are cleaned up"
+
+    @pytest.mark.skipif(not _ffmpeg_reads_jxl(), reason="needs an ffmpeg with libjxl")
+    @pytest.mark.parametrize("order", [("jpeg", "jxl"), ("jxl", "jpeg"), ("jpeg", "jxl", "jpeg")])
+    def test_every_frame_reaches_the_video_in_order(self, tmp_path, order):
+        """Really encoded and decoded again: grey steps, brighter every frame."""
+        pytest.importorskip("pillow_jxl")
+        from PIL import Image
+
+        from raspilapse.codecs import CODECS
+
+        frames, levels = [], []
+        for name in order:
+            for _ in range(4):
+                level = 40 + 12 * len(frames)
+                codec = CODECS[name]()
+                path = tmp_path / f"cam_{len(frames):02d}{codec.suffix}"
+                codec.save(Image.new("RGB", (64, 48), (level,) * 3), str(path))
+                frames.append(path)
+                levels.append(level)
+        output = tmp_path / "out.mp4"
+
+        assert create_video(frames, output, deflicker=False)
+
+        raw = subprocess.run(
+            [
+                "ffmpeg",
+                "-v",
+                "error",
+                "-i",
+                str(output),
+                "-f",
+                "rawvideo",
+                "-pix_fmt",
+                "rgb24",
+                "-",
+            ],
+            capture_output=True,
+            check=True,
+        ).stdout
+        size = 64 * 48 * 3
+        seen = [raw[i + size // 2] for i in range(0, len(raw), size)]
+        assert seen == pytest.approx(
+            levels, abs=4
+        ), "a frame is missing, moved or off in brightness"
 
 
 if __name__ == "__main__":

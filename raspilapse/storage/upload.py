@@ -42,6 +42,7 @@ try:
 except ImportError:  # pragma: no cover - exercised via patching in tests
     MultipartEncoder = None
 
+from raspilapse import codecs
 from raspilapse.logging_setup import get_logger
 from raspilapse.storage.database import apply_schema
 
@@ -207,14 +208,16 @@ class UploadService:
             if keogram_path and Path(keogram_path).exists():
                 f = open(keogram_path, "rb")
                 file_handles.append(f)
-                fields.append(("keogram", (Path(keogram_path).name, f, "image/jpeg")))
+                mime = codecs.mime_type(keogram_path)
+                fields.append(("keogram", (Path(keogram_path).name, f, mime)))
                 self.logger.info(f"[Upload] Keogram: {keogram_path}")
 
             # Open slitscan if exists
             if slitscan_path and Path(slitscan_path).exists():
                 f = open(slitscan_path, "rb")
                 file_handles.append(f)
-                fields.append(("slitscan", (Path(slitscan_path).name, f, "image/jpeg")))
+                mime = codecs.mime_type(slitscan_path)
+                fields.append(("slitscan", (Path(slitscan_path).name, f, mime)))
                 self.logger.info(f"[Upload] Slitscan: {slitscan_path}")
 
             file_names = [name for name, val in fields if isinstance(val, tuple)]

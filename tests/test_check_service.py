@@ -16,6 +16,8 @@ from pathlib import Path
 
 import pytest
 
+from raspilapse.codecs import FRAME_SUFFIXES
+
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "check_service.sh"
 
 STUBS = {
@@ -55,9 +57,9 @@ def env(tmp_path):
     }
 
 
-def frame(env, age_seconds):
-    """Put a JPEG in the image directory with a chosen age."""
-    p = Path(env["_images"]) / "frame.jpg"
+def frame(env, age_seconds, suffix=".jpg"):
+    """Put a frame in the image directory with a chosen age."""
+    p = Path(env["_images"]) / f"frame{suffix}"
     p.write_bytes(b"x")
     when = time.time() - age_seconds
     os.utime(p, (when, when))
@@ -82,6 +84,17 @@ class TestStallDetection:
     def test_a_recent_frame_is_left_alone(self, env):
         frame(env, 30)
         _, calls = run(env)
+        assert "restart" not in calls
+        assert "reboot" not in calls
+
+    @pytest.mark.parametrize("suffix", FRAME_SUFFIXES)
+    def test_a_recent_frame_counts_in_every_format(self, env, suffix):
+        """A format this script does not look for reads as a stalled camera:
+        two restarts, then a reboot, while frames keep arriving. The old JPEG
+        is what a camera that just switched output.format leaves behind."""
+        frame(env, 86400)
+        frame(env, 30, suffix)
+        _, calls = run(env, state="2")
         assert "restart" not in calls
         assert "reboot" not in calls
 
