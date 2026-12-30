@@ -42,16 +42,14 @@ class TestFetchDailyLuxData:
 
             # Create empty database with schema
             conn = sqlite3.connect(db_path)
-            conn.execute(
-                """
+            conn.execute("""
                 CREATE TABLE captures (
                     timestamp TEXT,
                     lux REAL,
                     mode TEXT,
                     sun_elevation REAL
                 )
-            """
-            )
+            """)
             conn.commit()
             conn.close()
 
@@ -66,16 +64,14 @@ class TestFetchDailyLuxData:
             db_path = os.path.join(tmpdir, "test.db")
 
             conn = sqlite3.connect(db_path)
-            conn.execute(
-                """
+            conn.execute("""
                 CREATE TABLE captures (
                     timestamp TEXT,
                     lux REAL,
                     mode TEXT,
                     sun_elevation REAL
                 )
-            """
-            )
+            """)
 
             # Insert test data for today and yesterday
             now = datetime.now()
@@ -112,16 +108,14 @@ class TestFetchDailyLuxData:
             db_path = os.path.join(tmpdir, "test.db")
 
             conn = sqlite3.connect(db_path)
-            conn.execute(
-                """
+            conn.execute("""
                 CREATE TABLE captures (
                     timestamp TEXT,
                     lux REAL,
                     mode TEXT,
                     sun_elevation REAL
                 )
-            """
-            )
+            """)
 
             # Insert data from 10 days ago and today
             now = datetime.now()
@@ -156,16 +150,14 @@ class TestCreateSolarPatternGraph:
     def _create_test_db(self, db_path: str, num_days: int = 5):
         """Helper to create test database with sample data."""
         conn = sqlite3.connect(db_path)
-        conn.execute(
-            """
+        conn.execute("""
             CREATE TABLE captures (
                 timestamp TEXT,
                 lux REAL,
                 mode TEXT,
                 sun_elevation REAL
             )
-        """
-        )
+        """)
 
         now = datetime.now()
         test_data = []
@@ -196,13 +188,11 @@ class TestCreateSolarPatternGraph:
 
             # Create empty database
             conn = sqlite3.connect(db_path)
-            conn.execute(
-                """
+            conn.execute("""
                 CREATE TABLE captures (
                     timestamp TEXT, lux REAL, mode TEXT, sun_elevation REAL
                 )
-            """
-            )
+            """)
             conn.close()
 
             result = create_solar_pattern_graph(db_path, output_path, days=7)
@@ -272,13 +262,11 @@ class TestMainFunction:
 
             # Create test database
             conn = sqlite3.connect(db_path)
-            conn.execute(
-                """
+            conn.execute("""
                 CREATE TABLE captures (
                     timestamp TEXT, lux REAL, mode TEXT, sun_elevation REAL
                 )
-            """
-            )
+            """)
             now = datetime.now()
             for hour in range(8, 16):
                 ts = now.replace(hour=hour).isoformat()
@@ -306,13 +294,11 @@ class TestMainFunction:
 
             # Create test database with sufficient data (5+ points per day, 2+ days)
             conn = sqlite3.connect(db_path)
-            conn.execute(
-                """
+            conn.execute("""
                 CREATE TABLE captures (
                     timestamp TEXT, lux REAL, mode TEXT, sun_elevation REAL
                 )
-            """
-            )
+            """)
             now = datetime.now()
             yesterday = now - timedelta(days=1)
 

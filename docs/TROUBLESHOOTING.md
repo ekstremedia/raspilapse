@@ -348,6 +348,9 @@ sudo env RASPILAPSE_NETWORK_STATE=/tmp/netstate bash scripts/check_network.sh --
 
 ## Tests fail after pulling
 
+Use Python 3.10 or newer for `make all`. On Python 3.9 the development
+requirements omit Black, so use `make test` to run just the tests.
+
 ```bash
 pip3 install -r requirements-dev.txt
 make all

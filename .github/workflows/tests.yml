@@ -52,6 +52,8 @@ jobs:
         ruff check raspilapse/ scripts/ tests/
 
     - name: Check code formatting with black
+      # Black requires Python 3.10+, but Raspilapse still runs on 3.9.
+      if: matrix.python-version != '3.9'
       run: |
         black --check raspilapse/ scripts/ tests/
 

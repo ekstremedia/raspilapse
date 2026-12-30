@@ -98,8 +98,7 @@ class TestPrintStats:
         cur = conn.cursor()
 
         # Create schema
-        cur.execute(
-            """
+        cur.execute("""
             CREATE TABLE captures (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 timestamp TEXT NOT NULL,
@@ -140,8 +139,7 @@ class TestPrintStats:
                 system_load_15min REAL,
                 created_at TEXT DEFAULT (datetime('now'))
             )
-        """
-        )
+        """)
 
         # Insert test data
         now = datetime.now()
@@ -256,8 +254,7 @@ class TestEmptyDatabase:
 
         conn = sqlite3.connect(db_path)
         cur = conn.cursor()
-        cur.execute(
-            """
+        cur.execute("""
             CREATE TABLE captures (
                 id INTEGER PRIMARY KEY,
                 timestamp TEXT,
@@ -272,8 +269,7 @@ class TestEmptyDatabase:
                 system_cpu_temp REAL,
                 system_load_1min REAL
             )
-        """
-        )
+        """)
         conn.commit()
         conn.close()
 
