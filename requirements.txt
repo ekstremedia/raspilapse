@@ -48,7 +48,7 @@ matplotlib>=3.5.0
 #     sudo apt install -y python3-opencv python3-rawpy
 # Installed in CI so the pixel paths are tested there, not just on cameras.
 opencv-python-headless>=5.1.0.95
-rawpy>=0.21.0
+rawpy>=0.27.1
 
 # output.format: jxl (JPEG XL frames). apt does not ship it; on a Pi:
 #     pip3 install --break-system-packages pillow-jxl-plugin
