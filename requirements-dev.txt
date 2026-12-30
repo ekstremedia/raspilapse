@@ -16,9 +16,8 @@ ruff>=0.14.0
 # so a floating version means locally-formatted code gets rejected by CI.
 # Keep this in step with .pre-commit-config.yaml and pyproject.toml.
 #
-# Must also support the oldest Python in the CI matrix. black 26.x requires
-# >=3.10; 25.11.0 is the newest that still runs on 3.9.
-black==25.11.0
+# Python 3.9 still runs the tests. Formatting needs Python 3.10 or newer.
+black==26.10.1; python_version >= "3.10"
 
 # Type checking (advisory; the codebase is not fully annotated)
 mypy>=1.0.0

@@ -238,8 +238,7 @@ class TestFetchData:
         cur = conn.cursor()
 
         # Create table
-        cur.execute(
-            """
+        cur.execute("""
             CREATE TABLE captures (
                 id INTEGER PRIMARY KEY,
                 timestamp TEXT NOT NULL,
@@ -280,8 +279,7 @@ class TestFetchData:
                 system_load_15min REAL,
                 created_at TEXT
             )
-        """
-        )
+        """)
 
         # Insert test data
         now = datetime.now()
@@ -372,8 +370,7 @@ class TestIntegration:
         cur = conn.cursor()
 
         # Create table
-        cur.execute(
-            """
+        cur.execute("""
             CREATE TABLE captures (
                 id INTEGER PRIMARY KEY,
                 timestamp TEXT NOT NULL,
@@ -414,8 +411,7 @@ class TestIntegration:
                 system_load_15min REAL,
                 created_at TEXT
             )
-        """
-        )
+        """)
 
         # Insert 50 records simulating a day
         now = datetime.now()

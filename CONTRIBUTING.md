@@ -7,6 +7,10 @@ Please [report security and privacy problems privately](SECURITY.md).
 
 ## Development setup
 
+Use Python 3.10 or newer for development, including the Black pre-commit
+hook. Python 3.9 can still run Raspilapse and the tests, but the development
+requirements skip Black there.
+
 ```bash
 git clone https://github.com/ekstremedia/raspilapse.git
 cd raspilapse

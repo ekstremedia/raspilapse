@@ -186,14 +186,12 @@ def apply_schema(conn: sqlite3.Connection, wal: bool = True) -> bool:
     for statement in CAPTURES_INDEXES:
         cursor.execute(statement)
 
-    cursor.execute(
-        """
+    cursor.execute("""
         CREATE TABLE IF NOT EXISTS schema_version (
             version INTEGER PRIMARY KEY,
             applied_at TEXT DEFAULT (datetime('now'))
         )
-        """
-    )
+        """)
 
     cursor.execute("SELECT MAX(version) FROM schema_version")
     row = cursor.fetchone()
