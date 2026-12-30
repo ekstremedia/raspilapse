@@ -1,3 +1,5 @@
+<!-- Report security or privacy problems privately using SECURITY.md. -->
+
 ## Description
 
 <!-- Briefly describe your changes -->

@@ -1,0 +1,33 @@
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      python-minor-patch:
+        update-types: [minor, patch]
+        # Review Black separately so the pre-commit hook can move with it.
+        exclude-patterns: ["black"]
+      python-security:
+        applies-to: security-updates
+        update-types: [minor, patch]
+    ignore:
+      # Black 26 and Pillow 12 require Python 3.10. CI still covers 3.9.
+      - dependency-name: black
+        update-types: ["version-update:semver-major"]
+      - dependency-name: Pillow
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      github-actions:
+        patterns: ["*"]
+      actions-security:
+        applies-to: security-updates
+        update-types: [minor, patch]
