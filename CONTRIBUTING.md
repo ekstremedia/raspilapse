@@ -3,6 +3,8 @@
 Thanks for your interest in the project. Bug reports, config examples from
 other latitudes, and pull requests are all welcome.
 
+Please [report security and privacy problems privately](SECURITY.md).
+
 ## Development setup
 
 ```bash
