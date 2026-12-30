@@ -14,9 +14,7 @@ updates:
         applies-to: security-updates
         update-types: [minor, patch]
     ignore:
-      # Black 26 and Pillow 12 require Python 3.10. CI still covers 3.9.
-      - dependency-name: black
-        update-types: ["version-update:semver-major"]
+      # Pillow 12 requires Python 3.10. The camera still supports 3.9.
       - dependency-name: Pillow
         update-types: ["version-update:semver-major"]
 

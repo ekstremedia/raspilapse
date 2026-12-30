@@ -783,11 +783,9 @@ class UploadService:
                     return {"pending": 0, "success": 0, "failed": 0, "total": 0}
 
                 cursor = conn.cursor()
-                cursor.execute(
-                    """SELECT status, COUNT(*) as count
+                cursor.execute("""SELECT status, COUNT(*) as count
                        FROM upload_queue
-                       GROUP BY status"""
-                )
+                       GROUP BY status""")
 
                 stats = {"pending": 0, "uploading": 0, "success": 0, "failed": 0, "total": 0}
                 for row in cursor.fetchall():

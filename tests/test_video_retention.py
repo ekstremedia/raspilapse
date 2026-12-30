@@ -24,12 +24,10 @@ def setup(tmp_path):
     db = tmp_path / "timelapse.db"
 
     conn = sqlite3.connect(db)
-    conn.execute(
-        """CREATE TABLE upload_queue (
+    conn.execute("""CREATE TABLE upload_queue (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             video_date DATE, video_path TEXT, keogram_path TEXT,
-            slitscan_path TEXT, status TEXT)"""
-    )
+            slitscan_path TEXT, status TEXT)""")
     conn.commit()
     conn.close()
 

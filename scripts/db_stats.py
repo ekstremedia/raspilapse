@@ -87,8 +87,7 @@ def print_stats(
             params,
         )
     else:
-        cur.execute(
-            """
+        cur.execute("""
             SELECT
                 COUNT(*) as cnt,
                 MIN(timestamp) as first,
@@ -100,8 +99,7 @@ def print_stats(
                 AVG(system_cpu_temp) as avg_cpu,
                 AVG(system_load_1min) as avg_load
             FROM captures
-        """
-        )
+        """)
 
     stats = cur.fetchone()
 
@@ -160,15 +158,13 @@ def print_stats(
             params,
         )
     else:
-        cur.execute(
-            """
+        cur.execute("""
             SELECT timestamp, mode, lux, brightness_mean,
                    exposure_time_us/1000000.0 as exp_sec,
                    weather_temperature, system_cpu_temp, system_load_1min
             FROM captures
             ORDER BY id DESC LIMIT 20
-        """
-        )
+        """)
 
     rows = cur.fetchall()
 
@@ -215,13 +211,11 @@ def print_stats(
             params,
         )
     else:
-        cur.execute(
-            """
+        cur.execute("""
             SELECT mode, COUNT(*) as cnt
             FROM captures
             GROUP BY mode ORDER BY cnt DESC
-        """
-        )
+        """)
 
     modes = cur.fetchall()
     if modes:
