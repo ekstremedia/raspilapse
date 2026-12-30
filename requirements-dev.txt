@@ -18,7 +18,7 @@ ruff>=0.14.0
 #
 # Must also support the oldest Python in the CI matrix. black 26.x requires
 # >=3.10; 25.11.0 is the newest that still runs on 3.9.
-black==25.11.0
+black==26.10.1
 
 # Type checking (advisory; the codebase is not fully annotated)
 mypy>=1.0.0
